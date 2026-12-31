@@ -1218,10 +1218,15 @@ if ($folder -and $folder.Self) { Write-Output $folder.Self.Path }
         if (pathname === '/api/arh/inspect' && req.method === 'POST') {
             const { content } = await readBody(req);
             const info = analyzeArh(content ?? '');
-            return execFile('powershell.exe', ['-NoProfile', '-Command', '[System.IO.Ports.SerialPort]::GetPortNames() -join ","'], { timeout: 5000 }, (_, stdout) => {
-                const comPorts = (stdout || '').trim().split(',').filter(Boolean);
-                return jsonResponse(res, 200, { ...info, comPorts });
-            });
+            const now = Date.now();
+            if (!server._comCache || (now - server._comCacheTime) > 10000) {
+                server._comCacheTime = now;
+                server._comCache = server._comCache || [];
+                execFile('powershell.exe', ['-NoProfile', '-Command', '[System.IO.Ports.SerialPort]::GetPortNames() -join ","'], { timeout: 4000 }, (_, stdout) => {
+                    server._comCache = (stdout || '').trim().split(',').filter(Boolean);
+                });
+            }
+            return jsonResponse(res, 200, { ...info, comPorts: server._comCache || [] });
         }
 
         if (pathname === '/api/arh/gpu-bench' && req.method === 'POST') {

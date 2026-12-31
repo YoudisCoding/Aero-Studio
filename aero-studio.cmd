@@ -12,7 +12,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command ^
   "$running = $false;" ^
   "try { $r = Invoke-WebRequest -Uri ('http://127.0.0.1:' + $port + '/api/info') -TimeoutSec 1 -UseBasicParsing; if ($r.StatusCode -eq 200) { $running = $true } } catch {};" ^
   "if (-not $running) {" ^
-  "  $argsList = @((Join-Path $ideDir 'server.js'), ('--port=' + $port), '--auto-exit');" ^
+  "  $argsList = @((Join-Path $ideDir 'server.js'), ('--port=' + $port));" ^
   "  if ($rootDir -ne '') { $argsList += ('--root=' + $rootDir) };" ^
   "  Start-Process -FilePath $node -ArgumentList $argsList -WindowStyle Hidden;" ^
   "  for ($i=0; $i -lt 30; $i++) { Start-Sleep -Milliseconds 150; try { $r = Invoke-WebRequest -Uri ('http://127.0.0.1:' + $port + '/api/info') -TimeoutSec 1 -UseBasicParsing; if ($r.StatusCode -eq 200) { break } } catch {} }" ^

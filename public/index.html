@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="charcoal">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AERO Studio</title>
+    <link rel="icon" type="image/x-icon" href="/icons/app.ico">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <!-- TOP MENU & TOOLBAR (NATIVE DESKTOP IDE STYLE) -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="brand" title="AERO Studio">
+                <img src="/icons/app.ico" class="ico ico-18" alt="">
+                <span class="brand-name">AERO Studio</span>
+            </div>
+            <nav class="menubar" id="menubar">
+                <div class="menu-wrap">
+                    <button class="menu-btn" data-menu="file">Dosya</button>
+                    <div class="dropdown hidden" id="menu-file">
+                        <button data-cmd="new-file">Yeni Dosya <kbd>Ctrl+N</kbd></button>
+                        <button data-cmd="new-folder">Yeni Klasor</button>
+                        <hr>
+                        <button data-cmd="open-folder">Klasor Ac... <kbd>Ctrl+O</kbd></button>
+                        <button data-cmd="save">Kaydet <kbd>Ctrl+S</kbd></button>
+                    </div>
+                </div>
+                <div class="menu-wrap">
+                    <button class="menu-btn" data-menu="edit">Duzenle</button>
+                    <div class="dropdown hidden" id="menu-edit">
+                        <button data-cmd="find">Bul / Degistir <kbd>Ctrl+F</kbd></button>
+                        <button data-cmd="autofix">Auto-Fix Calistir <kbd>Alt+F</kbd></button>
+                        <button data-cmd="palette">Komut Paleti <kbd>Ctrl+Shift+P</kbd></button>
+                    </div>
+                </div>
+                <div class="menu-wrap">
+                    <button class="menu-btn" data-menu="run">Calistir</button>
+                    <div class="dropdown hidden" id="menu-run">
+                        <button data-cmd="run">Aktif Dosyayi Calistir <kbd>F5</kbd></button>
+                        <button data-cmd="check">Derleyici Kontrolu (Check)</button>
+                        <button data-cmd="build-exe">.exe Olarak Derle</button>
+                    </div>
+                </div>
+                <div class="menu-wrap">
+                    <button class="menu-btn" data-menu="view">Gorunum</button>
+                    <div class="dropdown hidden" id="menu-view">
+                        <button data-cmd="toggle-inspector">Sag Denetci Paneli</button>
+                        <button data-cmd="toggle-terminal">Alt Terminal Paneli <kbd>Ctrl+`</kbd></button>
+                        <button data-cmd="new-term">Yeni Terminal</button>
+                    </div>
+                </div>
+            </nav>
+        </div>
+
+        <div class="topbar-center">
+            <button class="quick-open-trigger" id="btnQuickOpen" title="Dosya veya komut ara (Ctrl+P)">
+                <img src="/icons/search.ico" class="ico ico-14" alt="">
+                <span id="topWorkspaceLabel">Dosya ara (Ctrl+P)</span>
+            </button>
+        </div>
+
+        <div class="topbar-right">
+            <button class="tool-btn tool-run" id="btnRun" title="Calistir (F5)">
+                <img src="/icons/play.ico" class="ico ico-14" alt="">
+                <span>Calistir</span>
+            </button>
+            <button class="tool-btn" id="btnCheck" title="Kontrol Et (Check)">
+                <img src="/icons/check.ico" class="ico ico-14" alt="">
+                <span>Check</span>
+            </button>
+            <button class="tool-btn" id="btnAutoFix" title="Otomatik Duzelt (Alt+F)">
+                <img src="/icons/fix.ico" class="ico ico-14" alt="">
+                <span>Auto-Fix</span>
+            </button>
+            <button class="tool-btn" id="btnBuildExe" title="Windows .exe Derle">
+                <img src="/icons/build.ico" class="ico ico-14" alt="">
+                <span>Derle</span>
+            </button>
+            <span class="tb-sep"></span>
+            <label class="autorun-toggle" title="Kaydedince otomatik calistir">
+                <input type="checkbox" id="chkAutoRun">
+                <span class="toggle-box"></span>
+                <span>Oto-Run</span>
+            </label>
+            <select id="themeSelect" class="theme-select" title="Renk Temasi">
+                <option value="charcoal">Koyu (Varsayilan)</option>
+                <option value="slate">Slate Mavi</option>
+                <option value="light">Acik Tema</option>
+            </select>
+            <button class="icon-btn" id="btnToggleInspector" title="Sag Paneli Ac/Kapat">
+                <img src="/icons/panel-right.ico" class="ico ico-15" alt="">
+            </button>
+            <button class="icon-btn" id="btnToggleTerminal" title="Terminali Ac/Kapat (Ctrl+`)">
+                <img src="/icons/panel-bottom.ico" class="ico ico-15" alt="">
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN WORKBENCH -->
+    <div class="workbench">
+        <!-- ACTIVITY BAR -->
+        <aside class="activity-bar">
+            <button class="act-btn active" data-view="explorer" title="Gezgin (Ctrl+Shift+E)">
+                <img src="/icons/explorer.ico" class="ico ico-20" alt="">
+            </button>
+            <button class="act-btn" data-view="search" title="Ara (Ctrl+Shift+F)">
+                <img src="/icons/search.ico" class="ico ico-20" alt="">
+            </button>
+            <button class="act-btn" data-view="libraries" title="Kutuphaneler (.arl)">
+                <img src="/icons/library.ico" class="ico ico-20" alt="">
+            </button>
+            <button class="act-btn" data-view="hardware" title="Donanim (.arh)">
+                <img src="/icons/hardware.ico" class="ico ico-20" alt="">
+            </button>
+            <div class="act-spacer"></div>
+            <button class="act-btn" id="btnCmdPalette" title="Komut Paleti (Ctrl+Shift+P)">
+                <img src="/icons/settings.ico" class="ico ico-20" alt="">
+            </button>
+        </aside>
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+            <!-- VIEW: EXPLORER -->
+            <div class="side-view active" id="view-explorer">
+                <div class="side-header">
+                    <span class="side-title">GEZGIN</span>
+                    <div class="side-tools">
+                        <button class="mini-btn" id="expNewFile" title="Yeni Dosya">
+                            <img src="/icons/new-file.ico" class="ico ico-15" alt="">
+                        </button>
+                        <button class="mini-btn" id="expNewFolder" title="Yeni Klasor">
+                            <img src="/icons/new-folder.ico" class="ico ico-15" alt="">
+                        </button>
+                        <button class="mini-btn" id="expRefresh" title="Yenile">
+                            <img src="/icons/refresh.ico" class="ico ico-14" alt="">
+                        </button>
+                        <button class="mini-btn" id="expOpenFolder" title="Klasor Ac">
+                            <img src="/icons/open-folder.ico" class="ico ico-15" alt="">
+                        </button>
+                    </div>
+                </div>
+                <div class="workspace-bar">
+                    <span class="ws-name" id="sidebarWsName">PROJE</span>
+                    <button class="ws-change-btn" id="btnWsChange" title="Baska proje klasoru sec">Degistir</button>
+                </div>
+                <!-- Inline creator row (VS Code style, never fails) -->
+                <div class="inline-create hidden" id="inlineCreateBox">
+                    <img id="inlineCreateIcon" src="/icons/file-ar.ico" class="ico ico-14" alt="">
+                    <input type="text" id="inlineCreateInput" placeholder="dosya_adi.ar">
+                </div>
+                <div class="file-tree" id="fileTree"></div>
+            </div>
+
+            <!-- VIEW: SEARCH -->
+            <div class="side-view" id="view-search">
+                <div class="side-header">
+                    <span class="side-title">ARA</span>
+                </div>
+                <div class="search-box-wrap">
+                    <input type="text" id="projectSearchInput" class="side-input" placeholder="Dosyalarda ara (Enter)...">
+                </div>
+                <div class="search-results" id="projectSearchResults">
+                    <div class="empty-hint">Aramak istedigin metni yazip Enter'a bas.</div>
+                </div>
+            </div>
+
+            <!-- VIEW: .ARL LIBRARIES -->
+            <div class="side-view" id="view-libraries">
+                <div class="side-header">
+                    <span class="side-title">KUTUPHANELER (.ARL)</span>
+                    <div class="side-tools">
+                        <button class="mini-btn" id="btnRefreshLibs" title="Yenile">
+                            <img src="/icons/refresh.ico" class="ico ico-14" alt="">
+                        </button>
+                        <button class="mini-btn" id="btnNewArlTemplate" title="Yeni .arl Dosyasi">
+                            <img src="/icons/plus.ico" class="ico ico-14" alt="">
+                        </button>
+                    </div>
+                </div>
+                <div class="libs-path-pill" id="libsPathLabel">C:\AERO\Libraries</div>
+                <div class="libs-list" id="libsList"></div>
+            </div>
+
+            <!-- VIEW: .ARH HARDWARE -->
+            <div class="side-view" id="view-hardware">
+                <div class="side-header">
+                    <span class="side-title">DONANIM (.ARH)</span>
+                    <div class="side-tools">
+                        <button class="mini-btn" id="btnNewArhEsp32" title="Yeni ESP32 Dosyasi">
+                            <img src="/icons/plus.ico" class="ico ico-14" alt="">
+                        </button>
+                    </div>
+                </div>
+                <div class="hw-sidebar-info">
+                    <div class="hw-card-mini">
+                        <div class="hw-card-title">Donanim Sablonlari</div>
+                        <button class="flat-row-btn" id="tplEsp32">
+                            <img src="/icons/hardware.ico" class="ico ico-15" alt="">
+                            <span>ESP32 Servo &amp; Sensor (.arh)</span>
+                        </button>
+                        <button class="flat-row-btn" id="tplGpu">
+                            <img src="/icons/gpu.ico" class="ico ico-15" alt="">
+                            <span>GPU Paralel Compute (.arh)</span>
+                        </button>
+                        <button class="flat-row-btn" id="tplOs">
+                            <img src="/icons/file-arh.ico" class="ico ico-15" alt="">
+                            <span>OS Bare-Metal Port (.arh)</span>
+                        </button>
+                    </div>
+                    <div class="hw-card-mini">
+                        <div class="hw-card-title">Seri Portlar (COM)</div>
+                        <div id="sidebarComPorts" class="com-list">Taraniyor...</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <div class="resizer-v" id="resizerSidebar"></div>
+
+        <!-- CENTER COLUMN (EDITOR + TERMINAL) -->
+        <main class="center-col">
+            <section class="editor-section">
+                <div class="tab-bar" id="tabBar"></div>
+
+                <div class="breadcrumb-bar" id="breadcrumbBar">
+                    <span id="breadcrumbText">Baslangic</span>
+                    <div class="bc-right" id="bcMeta"></div>
+                </div>
+
+                <div class="autofix-banner hidden" id="autofixBanner">
+                    <span class="af-left">
+                        <img src="/icons/fix.ico" class="ico ico-14" alt="">
+                        <span id="autofixBannerText">Otomatik duzeltme mevcut</span>
+                    </span>
+                    <button class="banner-btn" id="btnBannerFix">Duzelt</button>
+                </div>
+
+                <!-- FIND & REPLACE -->
+                <div class="find-bar hidden" id="findBar">
+                    <input type="text" id="findInput" placeholder="Bul">
+                    <input type="text" id="replaceInput" placeholder="Degistir">
+                    <button class="mini-pill" id="btnFindNext">Sonraki</button>
+                    <button class="mini-pill" id="btnReplaceOne">Degistir</button>
+                    <button class="mini-pill" id="btnReplaceAll">Tumu</button>
+                    <span class="find-count" id="findCount"></span>
+                    <button class="mini-btn" id="btnCloseFind" title="Kapat"><img src="/icons/close.ico" class="ico ico-12" alt=""></button>
+                </div>
+
+                <!-- CLEAN HUMAN WELCOME TAB (VS CODE / ZED STYLE) -->
+                <div class="welcome-view" id="welcomeView">
+                    <div class="welcome-inner">
+                        <div class="welcome-head">
+                            <h1>AERO Studio</h1>
+                            <p class="welcome-sub">AERO yerel gelistirme ortami — v0.6.0</p>
+                        </div>
+
+                        <div class="welcome-cols">
+                            <div class="welcome-col">
+                                <h2>Basla</h2>
+                                <button class="w-link" id="wNewAr">
+                                    <img src="/icons/new-file.ico" class="ico ico-16" alt="">
+                                    <span>Yeni Dosya...</span>
+                                </button>
+                                <button class="w-link" id="wNewFolder">
+                                    <img src="/icons/new-folder.ico" class="ico ico-16" alt="">
+                                    <span>Yeni Klasor...</span>
+                                </button>
+                                <button class="w-link" id="wOpenFolder">
+                                    <img src="/icons/open-folder.ico" class="ico ico-16" alt="">
+                                    <span>Klasor Ac...</span>
+                                </button>
+
+                                <h2 style="margin-top:22px">Sablonlar</h2>
+                                <button class="w-link" id="wNewArl">
+                                    <img src="/icons/file-arl.ico" class="ico ico-16" alt="">
+                                    <span>AERO Kutuphanesi (.arl)</span>
+                                </button>
+                                <button class="w-link" id="wNewArh">
+                                    <img src="/icons/file-arh.ico" class="ico ico-16" alt="">
+                                    <span>Donanim Dosyasi (.arh)</span>
+                                </button>
+                            </div>
+
+                            <div class="welcome-col">
+                                <h2>Kisayollar</h2>
+                                <div class="shortcut-table">
+                                    <div class="sc-row"><span>Aktif dosyayi calistir</span><kbd>F5</kbd></div>
+                                    <div class="sc-row"><span>Kaydet</span><kbd>Ctrl+S</kbd></div>
+                                    <div class="sc-row"><span>Hizli dosya ac</span><kbd>Ctrl+P</kbd></div>
+                                    <div class="sc-row"><span>Komut paleti</span><kbd>Ctrl+Shift+P</kbd></div>
+                                    <div class="sc-row"><span>Otomatik tamamla</span><kbd>Ctrl+Space</kbd></div>
+                                    <div class="sc-row"><span>Auto-Fix</span><kbd>Alt+F</kbd></div>
+                                    <div class="sc-row"><span>Bul / Degistir</span><kbd>Ctrl+F</kbd></div>
+                                    <div class="sc-row"><span>Terminali ac / kapat</span><kbd>Ctrl+`</kbd></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CODE EDITOR SURFACE -->
+                <div class="editor-stage hidden" id="editorStage">
+                    <div class="line-gutter" id="lineGutter"></div>
+                    <div class="code-viewport" id="codeViewport">
+                        <div class="active-line-bg" id="activeLineBg"></div>
+                        <pre class="code-highlight" id="codeHighlight" aria-hidden="true"><code id="codeHighlightInner"></code></pre>
+                        <textarea class="code-input" id="codeInput" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+                    </div>
+                    <canvas class="minimap" id="minimap" width="70"></canvas>
+                    <div class="ac-popup hidden" id="acPopup"></div>
+                    <div class="diag-tip hidden" id="diagTip"></div>
+                    <div class="ghost-hint hidden" id="ghostHint">Tab: tahmini kabul et | Esc: kapat</div>
+                </div>
+            </section>
+
+            <div class="resizer-h" id="resizerTerminal"></div>
+
+            <!-- BOTTOM TERMINAL / PROBLEMS / OUTPUT -->
+            <section class="bottom-panel" id="bottomPanel">
+                <div class="panel-header">
+                    <div class="panel-tabs">
+                        <button class="ptab active" data-panel="terminal">TERMINAL</button>
+                        <button class="ptab" data-panel="problems">SORUNLAR <span class="badge-cnt" id="probCount">0</span></button>
+                        <button class="ptab" data-panel="output">CIKTI</button>
+                    </div>
+                    <div class="panel-tools">
+                        <div class="term-tabs-strip" id="termTabsStrip"></div>
+                        <button class="mini-btn" id="btnTermNew" title="Yeni Terminal"><img src="/icons/plus.ico" class="ico ico-13" alt=""></button>
+                        <button class="mini-btn" id="btnTermStop" title="Durdur (Ctrl+C)"><img src="/icons/stop.ico" class="ico ico-13" alt=""></button>
+                        <button class="mini-btn" id="btnTermClear" title="Temizle"><img src="/icons/clear.ico" class="ico ico-13" alt=""></button>
+                        <button class="mini-btn" id="btnTermHide" title="Kapat"><img src="/icons/close.ico" class="ico ico-13" alt=""></button>
+                    </div>
+                </div>
+
+                <div class="panel-body active" id="panel-terminal">
+                    <div class="term-output" id="termOutput"></div>
+                    <div class="term-input-row">
+                        <span class="term-prompt-tag" id="termPromptTag">&gt;</span>
+                        <input type="text" class="term-cmd-input" id="termCmdInput" placeholder="Komut yaz (ornek: aero main.ar, dir, cls)..." autocomplete="off" spellcheck="false">
+                        <button class="term-send-btn" id="btnTermSend">Calistir</button>
+                    </div>
+                </div>
+
+                <div class="panel-body" id="panel-problems">
+                    <div class="problems-list" id="problemsList">
+                        <div class="empty-hint">Sorun tespit edilmedi.</div>
+                    </div>
+                </div>
+
+                <div class="panel-body" id="panel-output">
+                    <pre class="output-log" id="outputLog">AERO v0.6.0 hazir.</pre>
+                </div>
+            </section>
+        </main>
+
+        <!-- RIGHT INSPECTOR -->
+        <div class="resizer-v" id="resizerInspector"></div>
+        <aside class="inspector" id="inspectorPanel">
+            <div class="side-header">
+                <span class="side-title" id="inspectorTitle">DENETCI</span>
+                <button class="mini-btn" id="btnCloseInspector" title="Kapat"><img src="/icons/close.ico" class="ico ico-13" alt=""></button>
+            </div>
+            <div class="inspector-body" id="inspectorBody">
+                <div class="empty-hint">Bir dosya secildiginde yapi, guvenlik veya donanim bilgileri burada gorunur.</div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- STATUS BAR -->
+    <footer class="statusbar">
+        <div class="sb-left">
+            <span class="sb-item sb-branch">AERO 0.6.0</span>
+            <span class="sb-item" id="sbErrors">0 hata, 0 uyari</span>
+            <span class="sb-item" id="sbStatusMsg">Hazir</span>
+        </div>
+        <div class="sb-right">
+            <span class="sb-item" id="sbCursor">Satir 1, Sutun 1</span>
+            <span class="sb-item">Bosluk: 4</span>
+            <span class="sb-item">UTF-8</span>
+            <span class="sb-item sb-lang" id="sbLang">AERO</span>
+        </div>
+    </footer>
+
+    <!-- CONTEXT MENU -->
+    <div class="ctx-menu hidden" id="ctxMenu">
+        <button data-act="new-file"><img src="/icons/new-file.ico" class="ico ico-14" alt=""> Yeni Dosya</button>
+        <button data-act="new-folder"><img src="/icons/new-folder.ico" class="ico ico-14" alt=""> Yeni Klasor</button>
+        <hr>
+        <button data-act="run-file"><img src="/icons/play.ico" class="ico ico-14" alt=""> Calistir</button>
+        <button data-act="rename"><img src="/icons/rename.ico" class="ico ico-14" alt=""> Yeniden Adlandir</button>
+        <button data-act="copy-path"><img src="/icons/copy.ico" class="ico ico-14" alt=""> Yolu Kopyala</button>
+        <hr>
+        <button data-act="delete" class="danger"><img src="/icons/trash.ico" class="ico ico-14" alt=""> Sil</button>
+    </div>
+
+    <!-- CREATE / RENAME MODAL -->
+    <div class="modal-backdrop hidden" id="modalBackdrop">
+        <div class="modal-card">
+            <h3 id="modalTitle">Yeni Dosya</h3>
+            <p class="modal-sub" id="modalSub"></p>
+            <input type="text" id="modalInput" class="modal-input" placeholder="ornek.ar">
+            <div class="modal-quick-exts hidden" id="modalQuickExts">
+                <button data-ext=".ar">.ar</button>
+                <button data-ext=".arl">.arl</button>
+                <button data-ext=".arh">.arh</button>
+                <button data-ext=".arc">.arc</button>
+            </div>
+            <div class="modal-btns">
+                <button class="modal-cancel" id="modalCancel">Iptal</button>
+                <button class="modal-ok" id="modalOk">Olustur</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUILT-IN INSTANT FOLDER PICKER MODAL (NEVER HANGS!) -->
+    <div class="modal-backdrop hidden" id="folderBackdrop">
+        <div class="folder-modal">
+            <div class="fm-head">
+                <div class="fm-title">
+                    <img src="/icons/open-folder.ico" class="ico ico-16" alt="">
+                    <span>Proje Klasoru Sec</span>
+                </div>
+                <button class="mini-btn" id="fmClose"><img src="/icons/close.ico" class="ico ico-13" alt=""></button>
+            </div>
+            <div class="fm-path-row">
+                <button class="mini-pill" id="fmUp" title="Ust Klasor"><img src="/icons/up-dir.ico" class="ico ico-13" alt=""></button>
+                <input type="text" id="fmPathInput" class="fm-path-input" spellcheck="false">
+                <button class="mini-pill" id="fmGo">Git</button>
+                <button class="mini-pill" id="fmNewDir" title="Bu konumda yeni klasor ac">+ Klasor</button>
+            </div>
+            <div class="fm-body">
+                <div class="fm-quick" id="fmQuick"></div>
+                <div class="fm-list" id="fmList"></div>
+            </div>
+            <div class="fm-foot">
+                <button class="modal-cancel" id="fmWinDlg">Windows Secici...</button>
+                <div style="display:flex;gap:8px">
+                    <button class="modal-cancel" id="fmCancel">Iptal</button>
+                    <button class="modal-ok" id="fmOpenCur">Bu Klasoru Ac</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMMAND PALETTE / QUICK OPEN -->
+    <div class="palette-backdrop hidden" id="paletteBackdrop">
+        <div class="palette-card">
+            <input type="text" id="paletteInput" class="palette-input" placeholder="Dosya adi yaz veya > ile komut ara">
+            <div class="palette-list" id="paletteList"></div>
+        </div>
+    </div>
+
+    <div class="drop-overlay hidden" id="dropOverlay">
+        <div class="drop-box">
+            <img src="/icons/open-folder.ico" class="ico ico-20" alt="">
+            <span>Klasoru veya dosyayi acmak icin buraya birak</span>
+        </div>
+    </div>
+
+    <div class="toast-stack" id="toastStack"></div>
+
+    <script src="/editor.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>

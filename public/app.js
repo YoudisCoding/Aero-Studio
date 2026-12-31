@@ -26,7 +26,9 @@
         inlineCreateDir: null,
         fbCurrent: '',
         ghost: null,
-        ghostDismissedAt: -1
+        ghostDismissedAt: -1,
+        esp3d: null,
+        esp3dExpanded: false
     };
 
     const $ = id => document.getElementById(id);
@@ -941,6 +943,7 @@
     async function updateInspector(tab) {
         if (!tab) return;
         const body = $('inspectorBody');
+        if (tab.ext !== '.arh') destroyEsp3d();
 
         if (tab.ext === '.arl') {
             $('inspectorTitle').textContent = 'ARL GUVENLIK DENETIMI';
@@ -1023,13 +1026,24 @@
         $('inspExe')?.addEventListener('click', buildExeActive);
     }
 
+    function destroyEsp3d() {
+        if (state.esp3d) {
+            try { state.esp3d.destroy(); } catch (_) {}
+            state.esp3d = null;
+        }
+    }
+
     function renderEsp32Simulator(body, info) {
         const sensors = info.pins.filter(p => ['sensor', 'in', 'adc'].includes(p.mode));
         const leds = info.pins.filter(p => ['out', 'pwm'].includes(p.mode));
         const servos = info.pins.filter(p => p.mode === 'servo');
         sensors.forEach(s => { if (state.espSim.sensorValues[s.name] === undefined) state.espSim.sensorValues[s.name] = 35; });
 
-        function evalRules() {
+        // Manual demo controls when file only has `target esp32` without pins yet
+        if (state.espSim.manualLed === undefined) state.espSim.manualLed = false;
+        if (state.espSim.manualServo === undefined) state.espSim.manualServo = 0;
+
+        function computeState() {
             leds.forEach(l => state.espSim.ledStates[l.name] = false);
             servos.forEach(s => state.espSim.servoAngles[s.name] = 0);
             let hits = 0;
@@ -1047,60 +1061,136 @@
                     }
                 }
             }
-            return hits;
+            const firstLed = leds.length ? !!state.espSim.ledStates[leds[0].name] : !!state.espSim.manualLed;
+            const firstAngle = servos.length ? Number(state.espSim.servoAngles[servos[0].name] || 0) : Number(state.espSim.manualServo || 0);
+            const firstSensor = sensors.length ? Number(state.espSim.sensorValues[sensors[0].name] ?? 35) : 45;
+            return { hits, firstLed, firstAngle, firstSensor };
         }
 
-        function drawBoard() {
-            const hits = evalRules();
-            const firstLed = leds[0] ? state.espSim.ledStates[leds[0].name] : false;
-            const firstAngle = servos[0] ? state.espSim.servoAngles[servos[0].name] : 0;
-            body.innerHTML = `
-                <div class="insp-card">
-                    <h4>ESP32 Simulasyon <span>${escapeHtml(info.targetArg)}</span></h4>
-                    <div class="esp32-stage">
-                        <svg viewBox="0 0 240 128" width="240" height="128">
-                            <rect x="8" y="12" width="124" height="102" rx="4" fill="#18222d" stroke="#3b4b63" stroke-width="1.4"/>
-                            <rect x="30" y="26" width="52" height="42" rx="2" fill="#232c38" stroke="#526075"/>
-                            <text x="56" y="50" fill="#a1a1aa" font-size="8.5" text-anchor="middle" font-family="monospace">ESP32</text>
-                            <circle cx="106" cy="40" r="8" fill="${firstLed ? '#3fb984' : '#262b33'}" stroke="${firstLed ? '#6ee7b7' : '#4b5563'}" stroke-width="1.6"/>
-                            <text x="106" y="58" fill="#a1a1aa" font-size="8" text-anchor="middle">LED</text>
-                            <text x="70" y="102" fill="#9ca3af" font-size="8" text-anchor="middle" font-family="monospace">${info.pins.length} PIN</text>
-                            <rect x="154" y="30" width="72" height="64" rx="4" fill="#1c2026" stroke="#4b5563" stroke-width="1.2"/>
-                            <circle cx="190" cy="62" r="17" fill="#14171c" stroke="#e5a54b" stroke-width="1.2"/>
-                            <g transform="translate(190,62) rotate(${firstAngle - 90})">
-                                <rect x="-2.5" y="-24" width="5" height="26" rx="2" fill="#e5a54b"/>
-                                <circle cx="0" cy="0" r="3.5" fill="#e4e4e7"/>
-                            </g>
-                            <text x="190" y="108" fill="#d4d4d8" font-size="9" text-anchor="middle" font-family="monospace">SERVO ${firstAngle} deg</text>
-                        </svg>
-                        ${sensors.map(s => `
-                            <div class="slider-row">
-                                <div style="display:flex;justify-content:space-between">
-                                    <span>${escapeHtml(s.name)} (GPIO ${s.gpio})</span>
-                                    <strong>${state.espSim.sensorValues[s.name]}</strong>
-                                </div>
-                                <input type="range" min="0" max="100" value="${state.espSim.sensorValues[s.name]}" data-sensor="${escapeHtml(s.name)}">
-                            </div>
-                        `).join('')}
-                        <div style="font-size:11px;color:${hits ? 'var(--green)' : 'var(--text-2)'}">
-                            ${hits ? `${hits} when kurali tetiklendi` : 'Sensor degerini degistirerek test et'}
-                        </div>
+        const st0 = computeState();
+        destroyEsp3d();
+
+        body.innerHTML = `
+            <div class="insp-card">
+                <h4>3D ESP32 Calisma Tezgahi <span>${escapeHtml(info.targetArg)}</span></h4>
+                <div class="esp32-stage">
+                    <div class="esp32-canvas-wrap ${state.esp3dExpanded ? 'expanded' : ''}" id="esp3dWrap" title="Sol tik surukle: 360 dondur | Tekerlek: yakinlastir">
+                        <canvas id="esp3dCanvas" class="esp32-canvas"></canvas>
                     </div>
+                    <div class="esp32-cam-bar">
+                        <button class="cam-btn" data-cam="iso">Izometrik</button>
+                        <button class="cam-btn" data-cam="top">Ustten</button>
+                        <button class="cam-btn" data-cam="side">Yandan</button>
+                        <button class="cam-btn" data-cam="spin">Dondur</button>
+                        <button class="cam-btn" id="btnEspExpand">${state.esp3dExpanded ? 'Kucult' : 'Buyut'}</button>
+                    </div>
+                    <div class="esp32-hud-row">
+                        <span>LED: <span id="hudLed" class="${st0.firstLed ? 'esp32-badge-on' : 'esp32-badge-off'}">${st0.firstLed ? 'ACIK' : 'KAPALI'}</span></span>
+                        <span>SG90: <strong id="hudServo">${st0.firstAngle} deg</strong></span>
+                        <span id="hudHits" style="color:${st0.hits ? 'var(--green)' : 'var(--text-2)'}">${st0.hits ? st0.hits + ' kural aktif' : 'Hazir'}</span>
+                    </div>
+                    ${sensors.length ? sensors.map(s => `
+                        <div class="slider-row">
+                            <div style="display:flex;justify-content:space-between">
+                                <span>HC-SR04 ${escapeHtml(s.name)} (GPIO ${s.gpio})</span>
+                                <strong id="sval_${escapeHtml(s.name)}">${state.espSim.sensorValues[s.name]} cm</strong>
+                            </div>
+                            <input type="range" min="0" max="100" value="${state.espSim.sensorValues[s.name]}" data-sensor="${escapeHtml(s.name)}">
+                        </div>
+                    `).join('') : `
+                        <div class="slider-row">
+                            <div style="display:flex;justify-content:space-between">
+                                <span>Servo Test Acisi (SG90)</span>
+                                <strong id="sval_manual_servo">${state.espSim.manualServo} deg</strong>
+                            </div>
+                            <input type="range" min="0" max="180" value="${state.espSim.manualServo}" id="slManualServo">
+                        </div>
+                        <div style="display:flex;gap:5px">
+                            <button class="cam-btn" id="btnManualLed" style="flex:1">LED Ac / Kapat</button>
+                            <button class="cam-btn" id="btnInsertPins" style="flex:1;border-color:var(--accent);color:var(--accent)">+ Ornek Pinleri Ekle</button>
+                        </div>
+                    `}
                 </div>
-                <div class="insp-card">
-                    <h4>Pin Haritasi (${info.pins.length})</h4>
-                    ${info.pins.map(p => `<div class="outline-item"><span>${escapeHtml(p.name)} (${p.mode})</span><span style="color:var(--amber)">GPIO ${p.gpio}</span></div>`).join('') || '<div class="empty-hint">Pin yok</div>'}
-                </div>
-                <div class="insp-card">
-                    <h4>COM Portlar</h4>
-                    <div class="com-list">${info.comPorts.length ? info.comPorts.join(', ') : 'Bagli cihaz bulunamadi'}</div>
-                </div>
-            `;
-            body.querySelectorAll('input[data-sensor]').forEach(sl => {
-                sl.addEventListener('input', () => { state.espSim.sensorValues[sl.dataset.sensor] = Number(sl.value); drawBoard(); });
+            </div>
+            <div class="insp-card">
+                <h4>Pin Haritasi (${info.pins.length})</h4>
+                ${info.pins.map(p => `<div class="outline-item"><span>${escapeHtml(p.name)} (${p.mode})</span><span style="color:var(--amber)">GPIO ${p.gpio}</span></div>`).join('') || '<div class="empty-hint">Kodda henuz pin tanimi yok (yukaridan "+ Ornek Pinleri Ekle" ile dene)</div>'}
+            </div>
+            <div class="insp-card">
+                <h4>COM Portlar &amp; Donanim Ciktisi</h4>
+                <div class="com-list">${info.comPorts.length ? info.comPorts.join(', ') : 'Bagli fiziksel ESP32 yok (3D Simulasyon aktif)'}</div>
+            </div>
+        `;
+
+        const canvas = $('esp3dCanvas');
+        if (canvas && window.Aero3DEsp32) {
+            state.esp3d = window.Aero3DEsp32.mount(canvas, {
+                ledOn: st0.firstLed,
+                servoAngle: st0.firstAngle,
+                sensorVal: st0.firstSensor,
+                hasLed: leds.length > 0 || true,
+                hasServo: servos.length > 0 || true,
+                hasSensor: sensors.length > 0,
+                activeGpios: info.pins.map(p => p.gpio)
             });
         }
-        drawBoard();
+
+        function syncHudAnd3D() {
+            const st = computeState();
+            const hl = $('hudLed');
+            if (hl) { hl.textContent = st.firstLed ? 'ACIK' : 'KAPALI'; hl.className = st.firstLed ? 'esp32-badge-on' : 'esp32-badge-off'; }
+            const hs = $('hudServo');
+            if (hs) hs.textContent = `${st.firstAngle} deg`;
+            const hh = $('hudHits');
+            if (hh) { hh.textContent = st.hits ? `${st.hits} kural aktif` : 'Hazir'; hh.style.color = st.hits ? 'var(--green)' : 'var(--text-2)'; }
+            state.esp3d?.update({
+                ledOn: st.firstLed,
+                servoAngle: st.firstAngle,
+                sensorVal: st.firstSensor,
+                hasSensor: sensors.length > 0,
+                activeGpios: info.pins.map(p => p.gpio)
+            });
+        }
+
+        body.querySelectorAll('.cam-btn[data-cam]').forEach(b => {
+            b.addEventListener('click', () => state.esp3d?.setView(b.dataset.cam));
+        });
+        $('btnEspExpand')?.addEventListener('click', () => {
+            state.esp3dExpanded = !state.esp3dExpanded;
+            $('esp3dWrap')?.classList.toggle('expanded', state.esp3dExpanded);
+            $('btnEspExpand').textContent = state.esp3dExpanded ? 'Kucult' : 'Buyut';
+            if (state.esp3dExpanded && $('inspectorPanel').getBoundingClientRect().width < 410) {
+                $('inspectorPanel').style.width = '420px';
+            }
+        });
+        body.querySelectorAll('input[data-sensor]').forEach(sl => {
+            sl.addEventListener('input', () => {
+                state.espSim.sensorValues[sl.dataset.sensor] = Number(sl.value);
+                const lbl = $(`sval_${sl.dataset.sensor}`);
+                if (lbl) lbl.textContent = `${sl.value} cm`;
+                syncHudAnd3D();
+            });
+        });
+        $('slManualServo')?.addEventListener('input', e => {
+            state.espSim.manualServo = Number(e.target.value);
+            const lbl = $('sval_manual_servo');
+            if (lbl) lbl.textContent = `${e.target.value} deg`;
+            syncHudAnd3D();
+        });
+        $('btnManualLed')?.addEventListener('click', () => {
+            state.espSim.manualLed = !state.espSim.manualLed;
+            syncHudAnd3D();
+        });
+        $('btnInsertPins')?.addEventListener('click', () => {
+            const tab = getActiveTab();
+            if (!tab) return;
+            const starter = `target esp32("COM3")\n\npin led = out(2)\npin kol = servo(9)\npin mesafe = sensor(12)\n\nwhen mesafe < 25:\n    led = ON\n    kol.angle(90)\n`;
+            tab.content = starter;
+            codeInput.value = starter;
+            updateEditorRender();
+            renderTabs();
+            scheduleLiveCheck();
+        });
     }
 
     function renderGpuInspector(body, info) {
